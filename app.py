@@ -1,4 +1,7 @@
 import random
+# 為了設定禮拜一~五 引用的 
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from flask import Flask, request, abort
 
@@ -83,19 +86,19 @@ def handle_follow(event):
 food_list = [
     {
         "name": "兩分肥",
-        "description": "包手老闆，9:20結~",
+        "description": "包手老闆，門檻五個，9:20結~",
         "order_url": "https://line.me/R/ti/p/@711qpheg",
         "thumbnail_file": "兩分肥.jpg"
     },
     {
         "name": "小米食光",
-        "description": "還不錯，9:20結~",
+        "description": "門檻900，9:20結~",
         "order_url": "https://line.me/R/ti/p/@823cztgp",
         "thumbnail_file": "小米食光.jpg"
     },
     {
         "name": "蛋白盒子",
-        "description": "菜好吃，9:20結~",
+        "description": "如果出現不存在此單請直接重整，門檻600，9:20結~",
         "order_url": "https://order.ocard.co/theproteinbox/w2rZ2w",
         "thumbnail_file": "蛋白盒子.jpg"
     },
@@ -104,11 +107,38 @@ food_list = [
         "description": "很多選項，9:20結~",
         "order_url": "https://line.me/R/ti/p/@462bqhuz",
         "thumbnail_file": "原初舒食.jpg"
+    },
+    {
+        "name": "極限餐盒",
+        "description": "門檻1000，9:20結~",
+        "order_url": "https://line.me/R/ti/p/@168etlfz",
+        "thumbnail_file": "極限餐盒.jpg"
+    },
+    {
+        "name": "鮮番咖哩輕食",
+        "description": "門檻1000，9:20結~",
+        "order_url": "https://line.me/R/ti/p/@008hteci",
+        "thumbnail_file": "鮮番咖哩輕食.jpg"
+    },
+    {
+        "name": "少點鹽",
+        "description": "門檻800，9:20結~",
+        "order_url": "https://line.me/R/ti/p/@934odciw",
+        "thumbnail_file": "少點鹽.jpg"
     }
 ]
 
+# 星期一至星期五固定推薦餐廳
+weekday_food = {
+    0: "小米食光",       # 星期一
+    1: "兩分肥",         # 星期二
+    2: "鮮番咖哩輕食",  # 星期三
+    3: "少點鹽",         # 星期四
+    4: "極限餐盒"        # 星期五
+}
+
 # 記錄上一次推薦的餐點
-last_food = None
+# last_food = None
 
 # 訊息事件
 # 第一個參數是呼叫要做這件事，第二個是只接受使用者的文字訊息
@@ -126,21 +156,47 @@ def handle_message(event):
                     "吃哪家","吃飯","吃","午餐吃什麼",
                     "今天吃什麼","今天吃啥","重來","重骰"
                 ):
+            
+            # 這段是之前要隨機骰的產物
+            # # 宣告使用外部的變數
+            # global last_food
 
-            # 宣告使用外部的變數
-            global last_food
+            # # 排除上一次推薦的餐點
+            # candidates = [
+            #     food for food in food_list
+            #     if food["name"] != last_food
+            # ]
 
-            # 排除上一次推薦的餐點
-            candidates = [
+            # # 隨機挑選餐點
+            # selected_food = random.choice(candidates)
+
+            # # 更新上次推薦的餐點
+            # last_food = selected_food["name"]
+
+            # 改版成固定一至五一家店
+
+            # 取得台灣目前星期幾
+            today_weekday = datetime.now(ZoneInfo("Asia/Taipei")).weekday()
+            # 取得今天固定推薦的餐廳名稱
+            today_food_name = weekday_food.get(today_weekday)
+
+            # 如果今天是星期六或星期日
+            if today_food_name is None:
+                line_bot_api.reply_message(
+                    ReplyMessageRequest(
+                        replyToken=event.reply_token,
+                        messages=[
+                            TextMessage(text="週末沒有固定推薦餐廳喔！")
+                        ]
+                    )
+                )
+                return
+
+            # 從 food_list 找出對應餐廳的完整資料
+            selected_food = next(
                 food for food in food_list
-                if food["name"] != last_food
-            ]
-
-            # 隨機挑選餐點
-            selected_food = random.choice(candidates)
-
-            # 更新上次推薦的餐點
-            last_food = selected_food["name"]
+                if food["name"] == today_food_name
+            )
 
             # 組合 public 資料夾中的圖片網址
             image_file = quote(selected_food["thumbnail_file"])
