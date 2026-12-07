@@ -92,7 +92,7 @@ food_list = [
     },
     {
         "name": "小米食光",
-        "description": "門檻900，9:20結~",
+        "description": "門檻600，9:20結~",
         "order_url": "https://line.me/R/ti/p/@823cztgp",
         "thumbnail_file": "小米食光.jpg"
     },
